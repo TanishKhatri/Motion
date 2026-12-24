@@ -1,0 +1,14 @@
+main { width: min(42rem, 90%); margin: 8vh auto; }
+header { display: flex; align-items: center; gap: .6rem; font-weight: 600; }
+strong { background: #282724; color: white; padding: .3rem .55rem; border-radius: .4rem; }
+h1 { margin: 3rem 0 1rem; letter-spacing: -.04em; }
+form { display: flex; flex-wrap: wrap; gap: .6rem; }
+input, button { border-radius: .5rem; padding: .75rem 1rem; }
+input { border: 1px solid #cccac5; flex: 1 1 12rem; min-width: 0; }
+button { background: #245f50; color: white; border: 0; cursor: pointer; }
+button:hover { background: #184b3d; }
+button:disabled { opacity: .65; cursor: wait; }
+p { color: #65625c; }
+[role="alert"] { color: #a03722; }
+ul { list-style: none; padding: 0; }
+li { border-bottom: 1px solid #deddd9; padding: 1rem 0; overflow-wrap: anywhere; }
