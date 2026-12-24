@@ -43,7 +43,7 @@ export default function Workspace({ user, logout }: { user: User; logout: () => 
   const current = active.find(p => p.id === selected) ?? active.find(p => !p.parentId)
   const currentId = current?.id
   const trail = current ? ancestors(current, byId) : []
-  const children = active.filter(p => p.parentId === current?.id)
+  const subpages = pages.filter(p => p.parentId === current?.id)
 
   useEffect(() => {
     function navigateBack() {
@@ -77,11 +77,13 @@ export default function Workspace({ user, logout }: { user: User; logout: () => 
     if (saving && !saveError) void flush()
   }
 
-  async function add(parentId: string | null = null, source?: Page) {
+  async function add(parentId: string | null = null, source?: Page, insert?: (pageId: string) => void) {
     if (busy) return
     setModal(null)
     const page = await create(parentId, source)
-    if (page) navigate(page.id)
+    if (!page) return
+    insert?.(page.id)
+    navigate(page.id)
   }
 
   function updatePage(page: Page, changes: Changes) {
@@ -144,13 +146,10 @@ export default function Workspace({ user, logout }: { user: User; logout: () => 
       {current ? <section key={current.id} className="page-scroll" aria-label={pageName(current)}>
         <EditorBoundary>
           <Editor page={current} change={changes => edit(current.id, changes)}
-            chooseIcon={() => setModal('Choose an icon')} addChild={() => add(current.id)} />
+            chooseIcon={() => setModal('Choose an icon')} subpages={subpages}
+            addChild={insert => add(current.id, undefined, insert)}
+            setTrashed={(id, trashed) => edit(id, { trashed })} />
         </EditorBoundary>
-        {children.length > 0 && <div className="subpages">
-          {children.map(child => <button key={child.id} onClick={() => navigate(child.id)}>
-            <PageLabel page={child} />
-          </button>)}
-        </div>}
       </section> : <div className="empty">
         <FilePlus2 size={36} strokeWidth={1.4} />
         <h1>No pages yet</h1>

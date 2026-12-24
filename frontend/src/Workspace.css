@@ -45,7 +45,7 @@
 }
 .sidebar-head { padding: 1.05rem .28rem 1.05rem .55rem; }
 .sidebar .brand { font-size: 1.21rem; color: #1a1a19; gap: .5rem; }
-.nav-action, .page-link, .nav-row, .subpages button, .dialog-row, :is(#page-actions, .row-menu) button, .empty button {
+.nav-action, .page-link, .nav-row, .dialog-row, :is(#page-actions, .row-menu) button, .empty button {
   display: flex;
   align-items: center;
   gap: .58rem;
@@ -141,9 +141,6 @@
 }
 .error-bar button { text-decoration: underline; padding: .3rem; }
 .page-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; padding-bottom: 25vh; }
-.subpages { margin-top: 1rem; }
-.subpages button { width: 100%; padding: .45rem; font-size: 1rem; font-weight: 500; }
-.subpages .truncate { text-decoration: underline #ddd; text-underline-offset: .2em; }
 .empty { margin: auto; display: grid; justify-items: center; padding-bottom: 10vh; color: var(--muted); }
 .empty h1 { font-size: 1.35rem; letter-spacing: -.04em; color: #222; }
 .empty button { border: 1px solid var(--line); padding: .5rem .85rem; }

@@ -57,6 +57,23 @@ test('pages are private to their owner', async t => {
   assert.ok(!theirs.some(p => p.id === page.id))
 })
 
+test('a subpage block can precede body text and a blank paragraph', async t => {
+  const { token } = await account(t)
+  const [parent] = await request('GET', '/pages', 200, token)
+  const child = await request('POST', '/pages', 201, token, { parentId: parent.id })
+  const link = { id: randomUUID(), type: 'subpage', props: { pageId: child.id }, children: [] }
+  const paragraph = parent.content[0]
+  const content = [link, paragraph, { ...paragraph, id: randomUUID(), content: [] }]
+  const path = '/pages/' + parent.id
+  for (const invalid of [{ ...link, props: { pageId: 'invalid' } }, { ...link, content: paragraph.content }]) {
+    await request('PATCH', path, 400, token, { content: [invalid], revision: parent.revision })
+  }
+  await request('PATCH', path, 200, token, { content, revision: parent.revision })
+  const pages = await request('GET', '/pages', 200, token)
+  assert.deepEqual(pages.find(p => p.id === parent.id).content, content)
+  assert.equal(pages.find(p => p.id === child.id).parentId, parent.id)
+})
+
 test('edits, nesting, conflicts, trash and permanent deletion respect page ownership', async t => {
   const a = await account(t)
   const b = await account(t)

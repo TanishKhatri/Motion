@@ -17,6 +17,7 @@ Vite forwards relative `/api` requests to Express at `127.0.0.1:3000`. The healt
 
 - Sign up with an email and an 8–256 character password. The editable **Getting started** page is private to your account.
 - Use **New page**, enter a title and press Enter to write. Type `/` for block commands, including headings, checklists, tables, code and subpages. Select text for formatting or drag a block by its handle.
+- Type `/page` to insert a subpage at the cursor. Use its **+** to insert a block below it, or type on the empty line at the end of the page. Deleting a subpage block moves the child page to Trash.
 - Use **Ctrl+K** or **Cmd+K** to search titles and content. Star pages to add them to Favorites. The page menu lets you move, duplicate or trash a page. Duplicating copies the current document. Trashing a page hides its subpages until restored. Permanent deletion includes all descendants.
 - Edits autosave. Wait for **Saved** before closing the tab. Retry a failed save or use **Save as copy** to preserve conflicting changes from another tab. Edits are limited to 2 MB per request. The workspace currently loads the account’s pages together for navigation and local search.
 
@@ -30,5 +31,6 @@ The browser stores the token under `motion.token` in localStorage. Scripts runni
 
 - `npm run build` compiles the API and builds the frontend.
 - `npm run lint` runs frontend Oxlint.
+- `npm test --prefix frontend` checks subpage placement and the editable line at the end of a page.
 - With both dev servers running and Vite on port 5173, `npm run test:api --prefix backend` tests session handling, page access, validation, concurrent edits and deletion through the proxy. It creates temporary accounts and removes them from the configured database after each test.
 - `npm run db:generate --prefix backend` generates migrations after changes to `backend/src/db/schema.ts`. Review each SQL file and commit it with its snapshot.

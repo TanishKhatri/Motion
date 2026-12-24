@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, ApiError } from './api'
+import { filterSubpages } from './pageBlocks'
 import type { Content } from './Editor'
 
 export type Page = {
@@ -126,7 +127,7 @@ export function usePages() {
     try {
       const copy = source && {
         title: (pageName(source) + ' (copy)').slice(0, 200),
-        content: source.content, cover: source.cover, icon: source.icon,
+        content: filterSubpages(source.content, () => false), cover: source.cover, icon: source.icon,
       }
       const created = await api<Page>('/pages', {
         method: 'POST', body: JSON.stringify({ parentId, ...copy }),

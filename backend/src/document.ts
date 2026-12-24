@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-// Match the text and table blocks enabled in Editor.tsx. Store JSON, never HTML.
+// Match the blocks enabled in Editor.tsx. Store JSON, never HTML.
 const text = z.string().refine(value => !value.includes('\0'))
 const color = z.string().regex(/^[a-zA-Z0-9#-]{1,32}$/)
 const styledText = z.strictObject({
@@ -44,15 +44,22 @@ const block = z.strictObject({
   content: z.union([inline, table]).optional(),
   children: z.array(z.unknown()),
 })
+// A subpage block records placement only. Its name, icon and parent come from
+// the owner's page tree, so pasting a block cannot move or grant access to a page.
+const pageBlock = z.discriminatedUnion('type', [block, block.extend({
+  type: z.literal('subpage'),
+  props: z.strictObject({ pageId: z.uuid(), backgroundColor: color.optional(), textColor: color.optional() }),
+  content: z.undefined().optional(),
+})])
 
 function validBlocks(blocks: unknown[], depth = 0): boolean {
   if (depth > 64) return false
   return blocks.every(value => {
-    const result = block.safeParse(value)
+    const result = pageBlock.safeParse(value)
     if (!result.success) return false
     const { type, content, children } = result.data
     if (!validBlocks(children, depth + 1)) return false
-    if (type === 'divider') return content === undefined
+    if (type === 'divider' || type === 'subpage') return content === undefined
     if (type === 'table') return !!content && !Array.isArray(content)
     return Array.isArray(content)
   })
