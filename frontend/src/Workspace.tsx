@@ -146,14 +146,11 @@ export default function Workspace({ user, logout }: { user: User; logout: () => 
           <Editor page={current} change={changes => edit(current.id, changes)}
             chooseIcon={() => setModal('Choose an icon')} addChild={() => add(current.id)} />
         </EditorBoundary>
-        <div className="subpages">
+        {children.length > 0 && <div className="subpages">
           {children.map(child => <button key={child.id} onClick={() => navigate(child.id)}>
             <PageLabel page={child} />
           </button>)}
-          <button className="add-subpage" disabled={busy} onClick={() => add(current.id)}>
-            <Plus size={16} /> Add subpage
-          </button>
-        </div>
+        </div>}
       </section> : <div className="empty">
         <FilePlus2 size={36} strokeWidth={1.4} />
         <h1>No pages yet</h1>

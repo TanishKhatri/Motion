@@ -144,7 +144,6 @@
 .subpages { margin-top: 1rem; }
 .subpages button { width: 100%; padding: .45rem; font-size: 1rem; font-weight: 500; }
 .subpages .truncate { text-decoration: underline #ddd; text-underline-offset: .2em; }
-.subpages .add-subpage { width: auto; font-weight: 440; font-size: .84rem; color: var(--muted); margin-top: .45rem; }
 .empty { margin: auto; display: grid; justify-items: center; padding-bottom: 10vh; color: var(--muted); }
 .empty h1 { font-size: 1.35rem; letter-spacing: -.04em; color: #222; }
 .empty button { border: 1px solid var(--line); padding: .5rem .85rem; }
