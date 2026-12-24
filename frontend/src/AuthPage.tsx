@@ -26,7 +26,7 @@ export default function AuthPage({ onLogin }: { onLogin: (user: User) => void })
       history.replaceState(null, '', '/')
       onLogin(user)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not log in. Check your connection and try again.')
+      setError(err instanceof ApiError ? err.message : 'Could not connect to Motion. Check your connection and try again.')
       setPending(false)
     }
   }

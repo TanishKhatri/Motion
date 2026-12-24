@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { after, test } from 'node:test'
 import { and, eq } from 'drizzle-orm'
 import { db } from '../src/db/index.ts'
-import { users } from '../src/db/schema.ts'
+import { sessions, users } from '../src/db/schema.ts'
 
 async function request(method, path, status, token, body) {
   const response = await fetch('http://127.0.0.1:5173/api' + path, {
@@ -42,6 +42,8 @@ test('signup, case-insensitive login and session revocation', async t => {
   await request('POST', '/auth/logout', 204, login.token)
   await request('GET', '/pages', 401, login.token)
   await request('GET', '/auth/me', 200, token)
+  await db.update(sessions).set({ expiresAt: new Date(0) }).where(eq(sessions.userId, user.id))
+  await request('GET', '/auth/me', 401, token)
 })
 
 test('pages are private to their owner', async t => {
@@ -66,7 +68,11 @@ test('edits, nesting, conflicts, trash and permanent deletion respect page owner
   await request('POST', '/pages', 400, a.token, { ownerId: b.user.id })
   await request('PATCH', path, 404, b.token, patch)
   await request('PATCH', path, 400, a.token, { ...patch, parentId: child.id })
+  await request('PATCH', '/pages/' + welcome.id.toUpperCase(), 400, a.token, { ...patch, parentId: welcome.id })
   await request('PATCH', path, 400, a.token, { ...patch, content: [{ type: 'invalid' }] })
+  const unsafe = structuredClone(welcome.content)
+  unsafe[0].content = [{ type: 'link', href: 'javascript:alert(1)', content: unsafe[0].content }]
+  await request('PATCH', path, 400, a.token, { ...patch, content: unsafe })
   const saved = await request('PATCH', path, 200, a.token, patch)
   assert.equal(saved.favorite, true)
   assert.equal(saved.title, 'Plan')

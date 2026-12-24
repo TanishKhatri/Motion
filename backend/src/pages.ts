@@ -10,7 +10,7 @@ export const pageRoutes = Router()
 const ownedPage = (ownerId: string, id: string) => and(eq(pages.ownerId, ownerId), eq(pages.id, id))
 
 // Lock the owner's tree during moves so concurrent requests cannot introduce a cycle.
-async function validParent(tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+async function validParent(tx: Pick<typeof db, 'select'>,
   ownerId: string, parentId: string, movingId?: string) {
   const rows = await tx.select({ id: pages.id, parentId: pages.parentId, trashed: pages.trashed })
     .from(pages).where(eq(pages.ownerId, ownerId)).orderBy(pages.id).for('update')
@@ -61,7 +61,8 @@ pageRoutes.patch('/:id', async (req, res) => {
     return
   }
   const { revision, ...changes } = input.data
-  const { id } = req.params
+  // UUID comparisons in PostgreSQL are case-insensitive. Match that in the tree check.
+  const id = req.params.id.toLowerCase()
   const ownerId = res.locals.user.id
   const target = ownedPage(ownerId, id)
   const result = await db.transaction(async tx => {

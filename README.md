@@ -1,23 +1,34 @@
 # Motion
 
-A browser-based Notion clone for learning. The starter lets you create page titles and list them newest first. It has one shared workspace with no authentication. Use a development database.
+A personal, browser-based workspace built with React, TypeScript, Express, Drizzle and PostgreSQL.
 
 ## Start locally
 
 Use Node.js 24 or newer with npm. Run commands from the project root.
 
-1. On a fresh checkout, run `npm run setup` and copy `backend/.env.example` to `backend/.env`.
-2. From the Aiven PostgreSQL service overview, copy the **Service URI** into `DATABASE_URL` in `backend/.env`. Download the project CA certificate as `backend/ca.pem`. Both files are ignored by Git. See [Aiven’s Node.js connection guide](https://aiven.io/docs/products/postgresql/howto/connect-node).
-3. Check that the URI points to your development database. Run `npm run db:migrate` to apply the initial pages migration there.
+1. On a fresh checkout, run `npm run setup`.
+2. Set `DATABASE_URL` in `backend/.env` to the Service URI from your Aiven PostgreSQL development service. Download the project CA certificate as `backend/ca.pem`. Both files are ignored by Git. See [Aiven’s Node.js connection guide](https://aiven.io/docs/products/postgresql/howto/connect-node).
+3. Verify the target database and run `npm run db:migrate`. A fresh database runs all migrations in order. If upgrading another copy of the original shared workspace, assign owners to any existing pages before applying the page documents migration. It requires every page to have an owner.
 4. Run `npm run dev:api` and `npm run dev:web` in separate terminals. Open the URL printed by Vite, usually http://localhost:5173.
 
-Vite forwards `/api` to Express at `127.0.0.1:3000`. Open `/api/health` to check Express. Create a page and reload the browser to verify persistence. If the list fails to load, check the backend terminal, certificate, Aiven IP allowlist and migration status.
+Vite forwards relative `/api` requests to Express at `127.0.0.1:3000`. The health endpoint only checks Express. Both the API and Drizzle Kit use `backend/src/db/config.ts` to enforce TLS verification with the Aiven CA.
 
-## Development
+## Try the workspace
+
+- Sign up with an email and an 8–256 character password. The editable **Getting started** page is private to your account.
+- Use **New page**, enter a title and press Enter to write. Type `/` for block commands, including headings, checklists, tables, code and subpages. Select text for formatting or drag a block by its handle.
+- Use **Ctrl+K** or **Cmd+K** to search titles and content. Star pages to add them to Favorites. The page menu lets you move, duplicate or trash a page. Duplicating copies the current document. Trashing a page hides its subpages until restored. Permanent deletion includes all descendants.
+- Edits autosave. Wait for **Saved** before closing the tab. Retry a failed save or use **Save as copy** to preserve conflicting changes from another tab. Edits are limited to 2 MB per request. The workspace currently loads the account’s pages together for navigation and local search.
+
+## Accounts
+
+The API uses salted Argon2id password hashes. It sends an opaque bearer token to the browser and stores its SHA-256 digest in PostgreSQL. Sessions expire after seven days. Logging out revokes the current session. Email verification and social sign-in are outside this version.
+
+The browser stores the token under `motion.token` in localStorage. Scripts running on this origin can read it. Use a dedicated origin and HTTPS outside local development. The editor stores structured JSON and accepts a restricted set of blocks and URL schemes.
+
+## Verification
 
 - `npm run build` compiles the API and builds the frontend.
 - `npm run lint` runs frontend Oxlint.
-- `npm run db:generate --prefix backend` generates migrations after changes to `backend/src/db/schema.ts`.
-- `npm run db:studio --prefix backend` opens Drizzle Studio against the configured database.
-
-Drizzle ORM and Kit use matching 1.0.0-rc.6 releases. Both the API and Kit use `backend/src/db/config.ts` to set TLS mode to `verify-full` and load the Aiven CA relative to the backend directory.
+- With both dev servers running and Vite on port 5173, `npm run test:api --prefix backend` tests session handling, page access, validation, concurrent edits and deletion through the proxy. It creates temporary accounts and removes them from the configured database after each test.
+- `npm run db:generate --prefix backend` generates migrations after changes to `backend/src/db/schema.ts`. Review each SQL file and commit it with its snapshot.

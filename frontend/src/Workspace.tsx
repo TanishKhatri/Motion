@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Check, ChevronRight, Copy, Ellipsis, FilePlus2, FolderInput, Menu, PanelLeftOpen, Plus, Star, Trash2, X,
 } from 'lucide-react'
@@ -11,15 +11,35 @@ import './Workspace.css'
 const Editor = lazy(() => import('./Editor'))
 type Modal = 'Search' | 'Trash' | 'Choose an icon' | 'Move page' | 'Sidebar'
 
+// Keep navigation available if a document or the editor bundle cannot load.
+class EditorBoundary extends Component<{ children: ReactNode }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    if (this.state.failed) return <p className="loading" role="alert">
+      Could not open the editor. <button onClick={() => location.reload()}>Reload</button>
+    </p>
+    return <Suspense fallback={<p className="loading" role="status">Loading editor…</p>}>
+      {this.props.children}
+    </Suspense>
+  }
+}
+
 export default function Workspace({ user, logout }: { user: User; logout: () => void }) {
-  const { pages, loading, busy, saving, error, saveError, create, edit, flush, remove, setError } = usePages()
+  const {
+    pages, loading, busy, saving, error, saveError, conflict, saveCopy, create, edit, flush, remove, setError,
+  } = usePages()
   const [selected, setSelected] = useState(location.hash.slice(1))
   const [collapsed, setCollapsed] = useState(false)
   const [modal, setModal] = useState<Modal | null>(null)
   const actions = useRef<HTMLDivElement>(null)
   const byId = new Map(pages.map(p => [p.id, p]))
-  const roots = pages.filter(p => !ancestors(p, byId).some(parent => parent.trashed))
-  const active = roots.filter(p => !p.trashed)
+  const visible = pages.filter(p => !ancestors(p, byId).some(parent => parent.trashed))
+  const active = visible.filter(p => !p.trashed)
   const current = active.find(p => p.id === selected) ?? active.find(p => !p.parentId)
   const currentId = current?.id
   const trail = current ? ancestors(current, byId) : []
@@ -58,6 +78,7 @@ export default function Workspace({ user, logout }: { user: User; logout: () => 
   }
 
   async function add(parentId: string | null = null, source?: Page) {
+    if (busy) return
     setModal(null)
     const page = await create(parentId, source)
     if (page) navigate(page.id)
@@ -111,15 +132,16 @@ export default function Workspace({ user, logout }: { user: User; logout: () => 
         </>}
       </header>
       {(error || saveError) && <div className="error-bar" role="alert">
-        {saveError || error}
-        {saveError ? <button onClick={flush}>Retry</button> :
+        {error || (conflict ? '“' + pageName(conflict) + '” changed in another tab or was deleted.' : saveError)}
+        {conflict && !error ? <button disabled={busy} onClick={saveCopy}>Save as copy</button>
+          : saveError && !error ? <button onClick={flush}>Retry</button> :
           <button className="icon-btn" title="Dismiss" onClick={() => setError('')}><X /></button>}
       </div>}
       {current ? <section key={current.id} className="page-scroll" aria-label={pageName(current)}>
-        <Suspense fallback={<p className="loading" role="status">Loading editor…</p>}>
+        <EditorBoundary>
           <Editor page={current} change={changes => edit(current.id, changes)}
-            chooseIcon={() => setModal('Choose an icon')} />
-        </Suspense>
+            chooseIcon={() => setModal('Choose an icon')} addChild={() => add(current.id)} />
+        </EditorBoundary>
         <div className="subpages">
           {children.map(child => <button key={child.id} onClick={() => navigate(child.id)}>
             <PageLabel page={child} />
@@ -147,7 +169,7 @@ export default function Workspace({ user, logout }: { user: User; logout: () => 
           edit(current.id, { parentId: p?.id ?? null }, true)
           setModal(null)
         }} />}
-      {modal === 'Trash' && <Trash pages={roots.filter(p => p.trashed)} busy={busy}
+      {modal === 'Trash' && <Trash pages={visible.filter(p => p.trashed)} busy={busy}
         restore={page => {
           edit(page.id, { trashed: false }, true)
           navigate(page.id)

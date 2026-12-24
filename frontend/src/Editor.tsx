@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef } from 'react'
-import { BlockNoteSchema } from '@blocknote/core'
+import { BlockNoteSchema, filterSuggestionItems } from '@blocknote/core'
 import { BlockNoteView } from '@blocknote/mantine'
-import { useCreateBlockNote } from '@blocknote/react'
-import { Image, Smile, X } from 'lucide-react'
+import { getDefaultReactSlashMenuItems, SuggestionMenuController, useCreateBlockNote } from '@blocknote/react'
+import { FilePlus2, Image, Smile, X } from 'lucide-react'
 import '@blocknote/mantine/style.css'
 import './Editor.css'
 import landscape from './assets/lakeside.webp'
@@ -15,9 +15,10 @@ type Props = {
   page: Page
   change: (changes: Changes) => void
   chooseIcon: () => void
+  addChild: () => void
 }
 
-export default function Editor({ page, change, chooseIcon }: Props) {
+export default function Editor({ page, change, chooseIcon, addChild }: Props) {
   const title = useRef<HTMLTextAreaElement>(null)
   const editor = useCreateBlockNote({
     schema,
@@ -64,7 +65,16 @@ export default function Editor({ page, change, chooseIcon }: Props) {
             }
           }} />
       </div>
-      <BlockNoteView editor={editor} theme="light" onChange={() => change({ content: editor.document })} />
+      <BlockNoteView editor={editor} theme="light" slashMenu={false}
+        onChange={() => change({ content: editor.document })}>
+        <SuggestionMenuController triggerCharacter="/" getItems={async query => filterSuggestionItems([
+          ...getDefaultReactSlashMenuItems(editor),
+          {
+            title: 'Page', aliases: ['subpage'], group: 'Workspace', icon: <FilePlus2 size={18} />,
+            subtext: 'Create a subpage here', onItemClick: addChild,
+          },
+        ], query)} />
+      </BlockNoteView>
     </div>
   </>
 }

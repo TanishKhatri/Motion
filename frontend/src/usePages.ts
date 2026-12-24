@@ -40,6 +40,7 @@ export function usePages() {
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const [conflictId, setConflictId] = useState<string | null>(null)
   const revisions = useRef(new Map<string, number>())
   const pending = useRef(new Map<string, Changes>())
   const timer = useRef<number | undefined>(undefined)
@@ -70,6 +71,9 @@ export function usePages() {
         revisions.current.set(id, saved.revision)
       } catch (err) {
         pending.current.set(id, { ...changes, ...pending.current.get(id) })
+        if (err instanceof ApiError && (err.status === 409 || err.status === 404)) {
+          setConflictId(id)
+        }
         setSaveError(message(err))
         return false
       }
@@ -81,6 +85,7 @@ export function usePages() {
   function flush() {
     clearTimeout(timer.current)
     if (!inFlight.current) {
+      setConflictId(null)
       setSaveError('')
       inFlight.current = drain().finally(() => { inFlight.current = null })
     }
@@ -136,6 +141,21 @@ export function usePages() {
     }
   }
 
+  // Preserve the local document as a new top-level page. Reload the original
+  // revision only after all other edits (including any made meanwhile) are safe.
+  async function saveCopy() {
+    const source = pages.find(page => page.id === conflictId)
+    if (!source) return
+    const draft = pending.current.get(source.id)
+    const copy = await create(null, source)
+    if (!copy || pending.current.get(source.id) !== draft) return
+    pending.current.delete(source.id)
+    if (await flush()) {
+      history.replaceState(null, '', '#' + copy.id)
+      location.reload()
+    }
+  }
+
   async function remove(id: string) {
     setBusy(true)
     setError('')
@@ -153,5 +173,6 @@ export function usePages() {
     }
   }
 
-  return { pages, loading, busy, saving, error, saveError, create, edit, flush, remove, setError }
+  const conflict = pages.find(page => page.id === conflictId)
+  return { pages, loading, busy, saving, error, saveError, conflict, saveCopy, create, edit, flush, remove, setError }
 }

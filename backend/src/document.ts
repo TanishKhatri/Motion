@@ -51,15 +51,16 @@ function validBlocks(blocks: unknown[], depth = 0): boolean {
     const result = block.safeParse(value)
     if (!result.success) return false
     const { type, content, children } = result.data
-    if (type === 'divider' ? content !== undefined : type === 'table'
-      ? !content || Array.isArray(content) : !Array.isArray(content)) return false
-    return validBlocks(children, depth + 1)
+    if (!validBlocks(children, depth + 1)) return false
+    if (type === 'divider') return content === undefined
+    if (type === 'table') return !!content && !Array.isArray(content)
+    return Array.isArray(content)
   })
 }
 
 export const pageFields = z.strictObject({
   title: text.max(200),
-  parentId: z.uuid().nullable(),
+  parentId: z.uuid().toLowerCase().nullable(),
   icon: text.max(32).nullable(),
   content: z.array(z.unknown()).refine(blocks => validBlocks(blocks)),
   cover: z.boolean(),
