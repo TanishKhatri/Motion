@@ -1,0 +1,353 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d3d8018f-aeb3-4f19-841f-3b8d5de01bed",
+  "prevIds": [
+    "3e50bdf2-a8d5-4054-8ee7-93b1ee137a24"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "pages",
+        "parent_id"
+      ],
+      "writes": [
+        "s|col|public.pages.parent_id",
+        "n|col|public.pages.parent_id",
+        "e|col|public.pages.parent_id"
+      ],
+      "reads": [
+        "n|tbl|public.pages",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "pages",
+        "icon"
+      ],
+      "writes": [
+        "s|col|public.pages.icon",
+        "n|col|public.pages.icon",
+        "e|col|public.pages.icon"
+      ],
+      "reads": [
+        "n|tbl|public.pages",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "pages",
+        "cover"
+      ],
+      "writes": [
+        "s|col|public.pages.cover",
+        "n|col|public.pages.cover",
+        "e|col|public.pages.cover"
+      ],
+      "reads": [
+        "n|tbl|public.pages",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "pages",
+        "content"
+      ],
+      "writes": [
+        "s|col|public.pages.content",
+        "n|col|public.pages.content",
+        "e|col|public.pages.content"
+      ],
+      "reads": [
+        "n|tbl|public.pages",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "pages",
+        "favorite"
+      ],
+      "writes": [
+        "s|col|public.pages.favorite",
+        "n|col|public.pages.favorite",
+        "e|col|public.pages.favorite"
+      ],
+      "reads": [
+        "n|tbl|public.pages",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "pages",
+        "trashed"
+      ],
+      "writes": [
+        "s|col|public.pages.trashed",
+        "n|col|public.pages.trashed",
+        "e|col|public.pages.trashed"
+      ],
+      "reads": [
+        "n|tbl|public.pages",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "pages",
+        "revision"
+      ],
+      "writes": [
+        "s|col|public.pages.revision",
+        "n|col|public.pages.revision",
+        "e|col|public.pages.revision"
+      ],
+      "reads": [
+        "n|tbl|public.pages",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "pages",
+        "updated_at"
+      ],
+      "writes": [
+        "s|col|public.pages.updated_at",
+        "n|col|public.pages.updated_at",
+        "e|col|public.pages.updated_at"
+      ],
+      "reads": [
+        "n|tbl|public.pages",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "pages",
+        "owner_id"
+      ],
+      "writes": [
+        "s|colprop|public.pages.owner_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.pages",
+        "n|sch|public",
+        "n|col|public.pages.owner_id"
+      ],
+      "sqlHash": "fdf81ca0d5338004"
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "pages"
+      ],
+      "writes": [
+        "s|fk|public.pages.pages_parent_id_pages_id_fkey",
+        "n|fk|public.pages.pages_parent_id_pages_id_fkey",
+        "e|fk|public.pages.pages_parent_id_pages_id_fkey",
+        "n|con|public.pages.pages_parent_id_pages_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.pages",
+        "n|sch|public",
+        "n|tbl|public.pages",
+        "n|sch|public",
+        "n|col|public.pages.parent_id",
+        "n|col|public.pages.id",
+        "e|uniqueness|public.pages.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pages",
+        "name": "parent_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pages",
+        "name": "icon",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pages",
+        "name": "cover",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pages",
+        "name": "content",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pages",
+        "name": "favorite",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pages",
+        "name": "trashed",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pages",
+        "name": "revision",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pages",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pages",
+        "name": "pages_parent_id_pages_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "parent_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "pages",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"pages\",\"owner_id\"]",
+      "set": {
+        "notNull": true
+      }
+    }
+  ]
+}

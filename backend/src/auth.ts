@@ -5,7 +5,8 @@ import { Router, type RequestHandler } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { db } from './db/index.js'
-import { sessions, users } from './db/schema.js'
+import { pages, sessions, users } from './db/schema.js'
+import { welcomePage } from './welcome.js'
 
 const credentials = z.strictObject({
   email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
@@ -55,8 +56,12 @@ auth.post('/signup', limitAttempts, async (req, res) => {
   }
   const { email, password } = input.data
   const passwordHash = await hash(password)
-  const [user] = await db.insert(users).values({ email, passwordHash })
-    .onConflictDoNothing().returning({ id: users.id, email: users.email })
+  const user = await db.transaction(async tx => {
+    const [created] = await tx.insert(users).values({ email, passwordHash })
+      .onConflictDoNothing().returning({ id: users.id, email: users.email })
+    if (created) await tx.insert(pages).values(welcomePage(created.id))
+    return created
+  })
   if (!user) {
     res.status(409).json({ error: 'An account with this email already exists. Try logging in.' })
     return
