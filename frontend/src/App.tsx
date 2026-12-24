@@ -1,67 +1,62 @@
-import { useEffect, useState, type SubmitEvent } from 'react'
-import './App.css'
-
-type Page = { id: string; title: string }
+import { useEffect, useState } from 'react'
+import { api, tokenKey, type User } from './api'
+import AuthPage from './AuthPage'
+import Workspace from './Workspace'
 
 export default function App() {
-  const [pages, setPages] = useState<Page[]>([])
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
+  const [user, setUser] = useState<User | null>(null)
+  const [checking, setChecking] = useState(() => !!localStorage.getItem(tokenKey))
   const [error, setError] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
-    async function load() {
-      try {
-        const response = await fetch('/api/pages', { signal: controller.signal })
-        if (!response.ok) throw new Error()
-        setPages(await response.json())
-      } catch {
-        if (!controller.signal.aborted) setError('Could not load pages. Check the API and refresh.')
-      } finally {
-        if (!controller.signal.aborted) setLoading(false)
-      }
+    function reset() {
+      setUser(null)
+      setChecking(false)
+      setError('')
+      history.replaceState(null, '', '/login')
     }
-    void load()
-    return () => controller.abort()
+    function sync(event: StorageEvent) {
+      if (event.key === tokenKey || !event.key) location.reload()
+    }
+    window.addEventListener('sessionexpired', reset)
+    window.addEventListener('storage', sync)
+    if (localStorage.getItem(tokenKey)) {
+      api<User>('/auth/me', { signal: controller.signal }).then(account => {
+        setUser(account)
+        setChecking(false)
+      }).catch(() => {
+        if (!controller.signal.aborted && localStorage.getItem(tokenKey)) {
+          setError('Could not load your workspace.')
+        }
+      })
+    }
+    return () => {
+      controller.abort()
+      window.removeEventListener('sessionexpired', reset)
+      window.removeEventListener('storage', sync)
+    }
   }, [])
 
-  async function createPage(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = event.currentTarget
-    const title = new FormData(form).get('title')
-    setSaving(true)
-    setError('')
+  async function logout() {
     try {
-      const response = await fetch('/api/pages', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title }),
-      })
-      if (!response.ok) throw new Error()
-      const page: Page = await response.json()
-      setPages(previous => [page, ...previous])
-      form.reset()
+      await api('/auth/logout', { method: 'POST' })
+      localStorage.removeItem(tokenKey)
+      window.dispatchEvent(new Event('sessionexpired'))
     } catch {
-      setError('Could not save this page. Please try again.')
-    } finally {
-      setSaving(false)
+      if (localStorage.getItem(tokenKey)) setError('Could not log out. Please try again.')
     }
   }
 
-  return (
-    <main>
-      <header><strong>M</strong> Motion</header>
-      <h1>My pages</h1>
-      <form onSubmit={createPage} action="/api/pages" method="post">
-        <input aria-label="Page title" name="title" placeholder="Page title"
-          required pattern=".*\S.*" maxLength={200} readOnly={saving} />
-        <button disabled={loading || saving}>{saving ? 'Saving…' : '+ New page'}</button>
-      </form>
-      {error && <p role="alert">{error}</p>}
-      {loading ? <p role="status">Loading pages…</p> :
-        !error && pages.length === 0 && <p>Give your first page a title to get started.</p>}
-      <ul>{pages.map(page => <li key={page.id}>{page.title}</li>)}</ul>
+  if (checking) return (
+    <main className="centered">
+      {error ? <p role="alert">{error} <button onClick={() => location.reload()}>Retry</button></p>
+        : <p role="status">Opening your workspace…</p>}
     </main>
   )
+  if (!user) return <AuthPage onLogin={setUser} />
+  return <>
+    {error && <p role="alert">{error}</p>}
+    <Workspace user={user} logout={logout} />
+  </>
 }

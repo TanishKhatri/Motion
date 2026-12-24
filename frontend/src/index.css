@@ -1,7 +1,21 @@
+@import '@fontsource-variable/inter';
+
 :root {
-  font-family: system-ui, sans-serif;
-  color: #282724;
-  background: #faf9f6;
+  font-family: 'Inter Variable', system-ui, sans-serif;
+  color: #1c1c1c;
+  background: white;
+  -webkit-font-smoothing: antialiased;
+  --muted: #696969;
+  --line: #e7e7e5;
+  --hover: #f0f0ed;
 }
+*, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; }
-button, input { font: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
+button { border: 0; background: transparent; cursor: pointer; }
+button:disabled { cursor: wait; opacity: .6; }
+:focus-visible { outline: 2px solid #346abb; outline-offset: 2px; }
+svg { flex: none; }
+[role="alert"] { color: #ac3027; }
+.centered { min-height: 100svh; display: grid; place-items: center; color: var(--muted); }
+.centered button { text-decoration: underline; }
