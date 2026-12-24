@@ -1,7 +1,6 @@
 import { useState, type SubmitEvent } from 'react'
 import { ArrowRight, Eye, EyeOff } from 'lucide-react'
 import { api, ApiError, tokenKey, type User } from './api'
-import landscape from './assets/lakeside.webp'
 import './AuthPage.css'
 
 export default function AuthPage({ onLogin }: { onLogin: (user: User) => void }) {
@@ -63,7 +62,6 @@ export default function AuthPage({ onLogin }: { onLogin: (user: User) => void })
           <a href={signup ? '/login' : '/signup'}>{signup ? 'Log in' : 'Sign up'}</a>
         </p>
       </form>
-      <img className="landscape" src={landscape} width="2172" height="724" alt="" />
     </main>
   )
 }

@@ -2,11 +2,8 @@
   min-height: 100svh;
   position: relative;
   display: grid;
-  grid-template-rows: 1fr auto 1.42fr;
-  justify-items: center;
-  padding: 6rem 1.5rem clamp(7rem, 10vw, 14rem);
-  isolation: isolate;
-  overflow: hidden;
+  place-items: center;
+  padding: 6rem 1.5rem;
 }
 .brand {
   display: flex;
@@ -17,17 +14,7 @@
   letter-spacing: -.055em;
 }
 .auth .brand { position: absolute; inset: 2rem auto auto 2.5rem; }
-.landscape {
-  position: absolute;
-  z-index: -1;
-  width: 100%;
-  height: auto;
-  max-height: 54%;
-  bottom: 0;
-  pointer-events: none;
-}
 .auth-form {
-  grid-row: 2;
   width: min(100%, 23.5rem);
   color: #181818;
 }
@@ -101,8 +88,6 @@
 }
 .switch-auth a:hover { text-decoration-thickness: 2px; }
 @media (width <= 720px) {
-  .auth { padding-bottom: 34vw; grid-template-rows: 1fr auto 1fr; }
   .auth .brand { inset: 1.4rem auto auto 1.5rem; font-size: 1.35rem; }
   .auth-form input { font-size: 1rem; }
-  .landscape { width: 110%; left: -1%; }
 }

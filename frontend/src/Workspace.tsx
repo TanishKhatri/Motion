@@ -5,7 +5,7 @@ import {
 import type { User } from './api'
 import { Dialog, IconPicker, PagePicker, Trash } from './Dialogs'
 import Navigation, { PageLabel } from './Navigation'
-import { ancestors, pageName, usePages, type Page } from './usePages'
+import { ancestors, pageName, usePages, type Changes, type Page } from './usePages'
 import './Workspace.css'
 
 const Editor = lazy(() => import('./Editor'))
@@ -84,7 +84,12 @@ export default function Workspace({ user, logout }: { user: User; logout: () => 
     if (page) navigate(page.id)
   }
 
-  const navigation = <Navigation user={user} pages={active} current={current} trail={trail}
+  function updatePage(page: Page, changes: Changes) {
+    edit(page.id, changes, true)
+    if (changes.trashed && (page === current || trail.includes(page))) setSelected(page.parentId ?? '')
+  }
+
+  const navigation = <Navigation user={user} pages={active} current={current} trail={trail} update={updatePage}
     busy={busy} close={() => modal === 'Sidebar' ? setModal(null) : setCollapsed(true)}
     search={() => setModal('Search')} trash={() => setModal('Trash')} create={add} navigate={navigate}
     logout={async () => {
@@ -124,10 +129,9 @@ export default function Workspace({ user, logout }: { user: User; logout: () => 
             <button disabled={busy} onClick={() => add(current.id)}><FilePlus2 /> Add subpage</button>
             <button disabled={busy} onClick={() => add(current.parentId, current)}><Copy /> Duplicate page</button>
             <button onClick={() => setModal('Move page')}><FolderInput /> Move to</button>
-            <button className="danger" onClick={() => {
-              edit(current.id, { trashed: true }, true)
-              setSelected(current.parentId ?? '')
-            }}><Trash2 /> Move to trash</button>
+            <button className="danger" onClick={() => updatePage(current, { trashed: true })}>
+              <Trash2 /> Move to trash
+            </button>
           </div>
         </>}
       </header>

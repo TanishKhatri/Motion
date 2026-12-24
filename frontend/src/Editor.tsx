@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { BlockNoteSchema, filterSuggestionItems } from '@blocknote/core'
 import { BlockNoteView } from '@blocknote/mantine'
 import { getDefaultReactSlashMenuItems, SuggestionMenuController, useCreateBlockNote } from '@blocknote/react'
-import { FilePlus2, Image, Smile, X } from 'lucide-react'
+import { FilePlus2, X } from 'lucide-react'
 import '@blocknote/mantine/style.css'
 import './Editor.css'
 import landscape from './assets/lakeside.webp'
@@ -22,6 +22,7 @@ export default function Editor({ page, change, chooseIcon, addChild }: Props) {
   const title = useRef<HTMLTextAreaElement>(null)
   const editor = useCreateBlockNote({
     schema,
+    sideMenu: { hoverMargin: 96 },
     initialContent: page.content.length ? page.content : undefined,
     domAttributes: { editor: { 'aria-label': 'Page content' } },
     links: {
@@ -50,10 +51,6 @@ export default function Editor({ page, change, chooseIcon, addChild }: Props) {
     <div className="document">
       <div className="page-heading">
         {page.icon && <button aria-label="Change page icon" className="page-icon" onClick={chooseIcon}>{page.icon}</button>}
-        <div className="page-tools">
-          {!page.icon && <button onClick={chooseIcon}><Smile size={15} /> Add icon</button>}
-          {!page.cover && <button onClick={() => change({ cover: true })}><Image size={15} /> Add cover</button>}
-        </div>
         <textarea ref={title} rows={1} aria-label="Page title" placeholder="Untitled" maxLength={200}
           autoFocus={!page.title && !page.content.length} value={page.title}
           onChange={e => change({ title: e.target.value.replace(/[\r\n]+/g, ' ') })}

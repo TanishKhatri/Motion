@@ -4,7 +4,7 @@
   overflow: hidden;
 }
 .page-cover img { width: 100%; height: 100%; object-fit: cover; object-position: center 92%; }
-.page-cover button, .page-tools button {
+.page-cover button {
   display: inline-flex;
   align-items: center;
   gap: .38rem;
@@ -12,8 +12,6 @@
   color: var(--muted);
   font-size: .84rem;
   border-radius: .4rem;
-}
-.page-cover button {
   position: absolute;
   bottom: .9rem;
   right: 1rem;
@@ -33,9 +31,7 @@
   border-radius: .65rem;
 }
 .page-cover + .document .page-icon { margin-top: -4.55rem; }
-.page-icon:hover, .page-tools button:hover, .page-cover button:hover { background: var(--hover); }
-.page-tools { display: flex; margin: 0 0 .55rem -.5rem; }
-.page-icon + .page-tools { position: absolute; left: 6rem; top: 1.9rem; }
+.page-icon:hover, .page-cover button:hover { background: var(--hover); }
 .page-heading textarea {
   font-size: clamp(2rem, 4vw, 2.65rem);
   font-weight: 730;
@@ -67,15 +63,34 @@
 }
 .document .bn-block-content[data-level="2"] { --level: 1.48em; }
 .document .bn-block-content[data-level="3"] { --level: 1.22em; }
-.document .bn-editor .bn-block-content input[type="checkbox"] { accent-color: #323231; width: 1rem; height: 1rem; }
+.document .bn-side-menu {
+  padding-inline-end: .75rem;
+  flex-wrap: nowrap;
+}
+/* Align with the first line, including when the task wraps. */
+.document [data-content-type="checkListItem"] > div:has(> input) {
+  display: flex;
+  align-items: center;
+  height: 1lh;
+}
+.document .bn-editor input[type="checkbox"] { accent-color: #323231; width: 1rem; height: 1rem; }
 @media (hover: hover) {
-  .page-cover:not(:hover, :focus-within) button,
-  .page-heading:not(:hover, :focus-within) .page-tools { opacity: 0; }
+  .page-cover:not(:hover, :focus-within) button { opacity: 0; }
+}
+@media (width <= 720px), (pointer: coarse) {
+  .document, .subpages {
+    width: min(45rem, 100% - 6.5rem);
+    margin-inline-start: max(5.25rem, (100% - 45rem) / 2);
+  }
+  .document .bn-side-menu { padding-inline-end: .5rem; }
+  .document .bn-side-menu-button {
+    width: 2.25rem;
+    height: 2.75rem;
+    touch-action: manipulation;
+  }
 }
 @media (width <= 720px) {
-  .document, .subpages { width: calc(100% - 4rem); }
   .page-heading { margin-top: 2.7rem; }
   .page-icon { font-size: 3rem; }
   .page-cover + .document .page-icon { margin-top: -3.9rem; }
-  .page-icon + .page-tools { left: 4.5rem; top: 1rem; }
 }
