@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {
-  ChevronDown, ChevronRight, Ellipsis, FileText, LogOut, PanelLeftClose, Pencil, Plus, Search,
+  ChevronDown, ChevronRight, Ellipsis, FileText, LogOut, PanelLeftClose, Pencil, Plus, Search, SquarePlus,
   SquarePen, Star, Trash2,
 } from 'lucide-react'
 import type { User } from './api'
@@ -19,23 +19,24 @@ type SidebarProps = {
   current?: Page
   trail: Page[]
   busy: boolean
+  tabbed: boolean
   close: () => void
   logout: () => void
   create: (parentId?: string) => void
-  navigate: (id: string) => void
+  navigate: (id: string, separate?: boolean) => void
   update: (page: Page, changes: Changes) => void
   search: () => void
   trash: () => void
 }
 
-type RowProps = Pick<SidebarProps, 'current' | 'navigate' | 'update' | 'busy'> & {
+type RowProps = Pick<SidebarProps, 'current' | 'navigate' | 'update' | 'busy' | 'tabbed'> & {
   page: Page
   level?: number
   children?: ReactNode
   addChild?: () => void
 }
 
-function PageRow({ page, level = 0, current, navigate, update, busy, children, addChild }: RowProps) {
+function PageRow({ page, level = 0, current, navigate, update, busy, tabbed, children, addChild }: RowProps) {
   const [renaming, setRenaming] = useState(false)
   const menuId = useId()
   const menu = useRef<HTMLDivElement>(null)
@@ -98,7 +99,7 @@ function PageRow({ page, level = 0, current, navigate, update, busy, children, a
         }
         if (e.key === 'Escape' || e.key === 'Enter') trigger.current?.focus()
       }} /> :
-      <button className="page-link" onClick={() => navigate(page.id)}
+      <button className="page-link" onClick={e => navigate(page.id, e.ctrlKey || e.metaKey)}
         onKeyDown={e => {
           if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
             e.preventDefault()
@@ -116,6 +117,9 @@ function PageRow({ page, level = 0, current, navigate, update, busy, children, a
       }}><Ellipsis /></button>
     <div ref={menu} id={menuId} popover="auto" role="menu" aria-label={'Actions for ' + name}
       className="row-menu" onKeyDown={menuKeys} onClick={() => menu.current?.hidePopover()}>
+      {tabbed && <button role="menuitem" tabIndex={-1} onClick={() => navigate(page.id, true)}>
+        <SquarePlus /> Open in new tab
+      </button>}
       <button role="menuitem" tabIndex={-1} onClick={() => update(page, { favorite: !page.favorite })}>
         <Star /> {page.favorite ? 'Unfavorite' : 'Favorite'}
       </button>
@@ -130,7 +134,7 @@ function PageRow({ page, level = 0, current, navigate, update, busy, children, a
 }
 
 export default function Navigation({
-  user, pages, current, trail, busy, close, logout, create, navigate, update, search, trash,
+  user, pages, current, trail, busy, tabbed, close, logout, create, navigate, update, search, trash,
 }: SidebarProps) {
   const [expanded, setExpanded] = useState(new Map<string, boolean>())
   const favorites = pages.filter(p => p.favorite)
@@ -141,7 +145,7 @@ export default function Navigation({
     children.set(page.parentId, list)
   }
 
-  const rowProps = { current, navigate, update, busy }
+  const rowProps = { current, navigate, update, busy, tabbed }
 
   function tree(parentId: string | null, level = 0) {
     return children.get(parentId)?.map(page => {

@@ -1,15 +1,24 @@
-import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Check, ChevronRight, Copy, Ellipsis, FilePlus2, FolderInput, Menu, PanelLeftOpen, Plus, Star, Trash2, X,
 } from 'lucide-react'
 import type { User } from './api'
 import { Dialog, IconPicker, PagePicker, Trash } from './Dialogs'
 import Navigation, { PageLabel } from './Navigation'
+import PageTabs from './PageTabs'
+import { filterTabs, openTab, type Tabs } from './tabs'
 import { ancestors, pageName, usePages, type Changes, type Page } from './usePages'
 import './Workspace.css'
 
 const Editor = lazy(() => import('./Editor'))
-type Modal = 'Search' | 'Trash' | 'Choose an icon' | 'Move page' | 'Sidebar'
+const mobileLayout = window.matchMedia('(width <= 820px)')
+type Modal = 'New tab' | 'Search' | 'Trash' | 'Choose an icon' | 'Move page' | 'Sidebar'
+
+function initialTabs(storageKey: string): Tabs {
+  const selected = location.hash.slice(1)
+  const saved = mobileLayout.matches ? [] : sessionStorage.getItem(storageKey)?.split(',') ?? []
+  return { ids: [...new Set([...saved, selected])], selected }
+}
 
 // Keep navigation available if a document or the editor bundle cannot load.
 class EditorBoundary extends Component<{ children: ReactNode }> {
@@ -33,21 +42,36 @@ export default function Workspace({ user, logout }: { user: User; logout: () => 
   const {
     pages, loading, busy, saving, error, saveError, conflict, saveCopy, create, edit, flush, remove, setError,
   } = usePages()
-  const [selected, setSelected] = useState(location.hash.slice(1))
+  const [mobile, setMobile] = useState(mobileLayout.matches)
+  const storageKey = 'motion.tabs.' + user.id
+  const [tabs, setTabs] = useState(() => initialTabs(storageKey))
   const [collapsed, setCollapsed] = useState(false)
   const [modal, setModal] = useState<Modal | null>(null)
   const actions = useRef<HTMLDivElement>(null)
+  const scrollPositions = useRef(new Map<string, number>())
   const byId = new Map(pages.map(p => [p.id, p]))
   const visible = pages.filter(p => !ancestors(p, byId).some(parent => parent.trashed))
   const active = visible.filter(p => !p.trashed)
-  const current = active.find(p => p.id === selected) ?? active.find(p => !p.parentId)
-  const currentId = current?.id
+  const activeIds = new Set(active.map(p => p.id))
+  const current = active.find(p => p.id === tabs.selected)
   const trail = current ? ancestors(current, byId) : []
   const subpages = pages.filter(p => p.parentId === current?.id)
 
+  if (!loading) {
+    const fallback = active.find(p => !p.parentId)?.id
+    const available = filterTabs(tabs, id => activeIds.has(id), fallback)
+    if (available !== tabs) setTabs(available)
+  }
+
   useEffect(() => {
+    function changeLayout() {
+      setMobile(mobileLayout.matches)
+      setTabs(initialTabs(storageKey))
+      setModal(previous => previous === 'New tab' || previous === 'Sidebar' ? null : previous)
+    }
     function navigateBack() {
-      setSelected(location.hash.slice(1))
+      const id = location.hash.slice(1)
+      setTabs(previous => openTab(previous, id))
       setModal(null)
     }
     function shortcuts(e: KeyboardEvent) {
@@ -56,23 +80,34 @@ export default function Workspace({ user, logout }: { user: User; logout: () => 
         setModal('Search')
       }
     }
+    mobileLayout.addEventListener('change', changeLayout)
     window.addEventListener('hashchange', navigateBack)
     window.addEventListener('keydown', shortcuts)
     return () => {
+      mobileLayout.removeEventListener('change', changeLayout)
       window.removeEventListener('hashchange', navigateBack)
       window.removeEventListener('keydown', shortcuts)
     }
-  }, [])
+  }, [storageKey])
 
   useEffect(() => {
-    if (!loading && currentId !== location.hash.slice(1)) {
-      history.replaceState(null, '', currentId ? '#' + currentId : '/')
+    if (loading) return
+    const positions = scrollPositions.current
+    for (const id of positions.keys()) if (!tabs.ids.includes(id)) positions.delete(id)
+    if (!mobile) sessionStorage.setItem(storageKey, tabs.ids.join(','))
+    if (tabs.selected !== location.hash.slice(1)) {
+      history.replaceState(null, '', tabs.selected ? '#' + tabs.selected : location.pathname + location.search)
     }
-  }, [loading, currentId])
+  }, [loading, tabs, storageKey, mobile])
 
-  function navigate(id: string) {
+  // Keep each tab's reading position while mounting just one editor.
+  const restoreScroll = useCallback((element: HTMLElement | null) => {
+    if (element) element.scrollTop = scrollPositions.current.get(tabs.selected) ?? 0
+  }, [tabs.selected])
+
+  function navigate(id: string, separate = false) {
     setModal(null)
-    setSelected(id)
+    setTabs(previous => openTab(previous, id, separate && !mobile))
     if (id !== location.hash.slice(1)) history.pushState(null, '', '#' + id)
     if (saving && !saveError) void flush()
   }
@@ -83,15 +118,17 @@ export default function Workspace({ user, logout }: { user: User; logout: () => 
     const page = await create(parentId, source)
     if (!page) return
     insert?.(page.id)
-    navigate(page.id)
+    navigate(page.id, modal === 'New tab')
   }
 
   function updatePage(page: Page, changes: Changes) {
     edit(page.id, changes, true)
-    if (changes.trashed && (page === current || trail.includes(page))) setSelected(page.parentId ?? '')
+    if (changes.trashed && page.parentId && tabs.ids.length === 1 && (page === current || trail.includes(page))) {
+      setTabs(openTab(tabs, page.parentId))
+    }
   }
 
-  const navigation = <Navigation user={user} pages={active} current={current} trail={trail} update={updatePage}
+  const navigation = <Navigation user={user} pages={active} current={current} trail={trail} update={updatePage} tabbed={!mobile}
     busy={busy} close={() => modal === 'Sidebar' ? setModal(null) : setCollapsed(true)}
     search={() => setModal('Search')} trash={() => setModal('Trash')} create={add} navigate={navigate}
     logout={async () => {
@@ -106,18 +143,23 @@ export default function Workspace({ user, logout }: { user: User; logout: () => 
 
   return <div className="workspace">
     <title>{current ? pageName(current) + ' · Motion' : 'Motion'}</title>
-    {!collapsed && <aside>{navigation}</aside>}
+    {!mobile && !collapsed && <aside>{navigation}</aside>}
     <main className="canvas">
       <header className="topbar">
-        <button className="icon-btn mobile" title="Open navigation" onClick={() => setModal('Sidebar')}><Menu /></button>
-        {collapsed && <button className="icon-btn desktop" title="Open sidebar" onClick={() => setCollapsed(false)}>
-          <PanelLeftOpen /></button>}
+        {mobile ? <>
+          <button className="icon-btn" title="Open navigation" onClick={() => setModal('Sidebar')}><Menu /></button>
+          {current && <div className="mobile-title"><PageLabel page={current} /></div>}
+        </> : <>
+          {collapsed && <button className="icon-btn" title="Open sidebar" onClick={() => setCollapsed(false)}>
+            <PanelLeftOpen /></button>}
+          <PageTabs tabs={tabs} byId={byId} navigate={navigate} newTab={() => setModal('New tab')}
+            close={id => {
+              setTabs(filterTabs(tabs, key => key !== id))
+              if (tabs.ids.length === 1) setModal('New tab')
+              if (saving && !saveError) void flush()
+            }} />
+        </>}
         {current && <>
-          <nav aria-label="Breadcrumb" className="crumbs">
-            {trail.map(p => <span key={p.id}><button onClick={() => navigate(p.id)}>{pageName(p)}</button>
-              <ChevronRight size={14} /></span>)}
-            <PageLabel page={current} />
-          </nav>
           <span className="save-status" role="status">
             {!saving && <Check size={15} />}{saveError ? 'Unsaved' : saving ? 'Saving…' : 'Saved'}
           </span>
@@ -137,20 +179,26 @@ export default function Workspace({ user, logout }: { user: User; logout: () => 
           </div>
         </>}
       </header>
+      {!mobile && current && trail.length > 0 && <nav aria-label="Breadcrumb" className="crumbs">
+        {trail.map(p => <span key={p.id}><button onClick={e => navigate(p.id, e.ctrlKey || e.metaKey)}>
+          {pageName(p)}</button><ChevronRight size={14} /></span>)}
+        <PageLabel page={current} />
+      </nav>}
       {(error || saveError) && <div className="error-bar" role="alert">
         {error || (conflict ? '“' + pageName(conflict) + '” changed in another tab or was deleted.' : saveError)}
         {conflict && !error ? <button disabled={busy} onClick={saveCopy}>Save as copy</button>
           : saveError && !error ? <button onClick={flush}>Retry</button> :
           <button className="icon-btn" title="Dismiss" onClick={() => setError('')}><X /></button>}
       </div>}
-      {current ? <section key={current.id} className="page-scroll" aria-label={pageName(current)}>
+      {current ? <section ref={restoreScroll} key={current.id} className="page-scroll" aria-label={pageName(current)}
+        onScroll={e => scrollPositions.current.set(current.id, e.currentTarget.scrollTop)}>
         <EditorBoundary>
-          <Editor page={current} change={changes => edit(current.id, changes)}
+          <Editor page={current} change={changes => edit(current.id, changes)} navigate={navigate}
             chooseIcon={() => setModal('Choose an icon')} subpages={subpages}
             addChild={insert => add(current.id, undefined, insert)}
             setTrashed={(id, trashed) => edit(id, { trashed })} />
         </EditorBoundary>
-      </section> : <div className="empty">
+      </section> : active.length ? <div className="empty"><h1>No open tabs</h1></div> : <div className="empty">
         <FilePlus2 size={36} strokeWidth={1.4} />
         <h1>No pages yet</h1>
         <button disabled={busy} onClick={() => add()}><Plus size={17} /> New page</button>
@@ -158,7 +206,11 @@ export default function Workspace({ user, logout }: { user: User; logout: () => 
     </main>
     {modal && <Dialog key={modal} title={modal} close={() => setModal(null)} drawer={modal === 'Sidebar'}>
       {modal === 'Sidebar' && navigation}
-      {modal === 'Search' && <PagePicker pages={active} select={p => p && navigate(p.id)} moving={false} />}
+      {(modal === 'New tab' || modal === 'Search') && <PagePicker pages={active} tabs={mobile ? undefined : tabs.ids} moving={false}
+        select={(p, separate) => p && navigate(p.id, modal === 'New tab' || separate)} />}
+      {modal === 'New tab' && <button className="dialog-row create-page" disabled={busy} onClick={() => add()}>
+        <FilePlus2 size={17} /> New page
+      </button>}
       {modal === 'Choose an icon' && current && <IconPicker choose={icon => {
         edit(current.id, { icon }, true)
         setModal(null)

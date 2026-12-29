@@ -13,16 +13,21 @@ import { initialBlocks } from './pageBlocks'
 import { trailingParagraph } from './trailingParagraph'
 import type { Changes, Page } from './usePages'
 
-const Subpages = createContext<Page[]>([])
+const Subpages = createContext<Pick<Props, 'subpages' | 'navigate'> | null>(null)
 const subpage = createReactBlockSpec({
   type: 'subpage',
   propSchema: { pageId: { default: '' }, backgroundColor: { default: 'default' }, textColor: { default: 'default' } },
   content: 'none',
 }, {
   render: function Subpage({ block }) {
-    const page = useContext(Subpages).find(p => p.id === block.props.pageId)
+    const { subpages, navigate } = useContext(Subpages)!
+    const page = subpages.find(p => p.id === block.props.pageId)
     if (!page) return <span>Page unavailable</span>
-    return <a className="subpage-link" href={'#' + page.id} draggable={false} contentEditable={false}>
+    return <a className="subpage-link" href={'#' + page.id} draggable={false} contentEditable={false}
+      onClick={e => {
+        e.preventDefault()
+        navigate(page.id, e.ctrlKey || e.metaKey)
+      }}>
       <PageLabel page={page} />
     </a>
   },
@@ -37,11 +42,12 @@ type Props = {
   change: (changes: Changes) => void
   chooseIcon: () => void
   subpages: Page[]
+  navigate: (id: string, separate?: boolean) => void
   addChild: (insert: (pageId: string) => void) => void
   setTrashed: (id: string, trashed: boolean) => void
 }
 
-export default function Editor({ page, change, chooseIcon, subpages, addChild, setTrashed }: Props) {
+export default function Editor({ page, change, chooseIcon, subpages, navigate, addChild, setTrashed }: Props) {
   const title = useRef<HTMLTextAreaElement>(null)
   const linked = useRef(new Set(subpages.filter(p => !p.trashed).map(p => p.id)))
   const [initialContent] = useState(() => initialBlocks(page.content, subpages))
@@ -132,7 +138,7 @@ export default function Editor({ page, change, chooseIcon, subpages, addChild, s
             }
           }} />
       </div>
-      <Subpages value={subpages}>
+      <Subpages value={{ subpages, navigate }}>
         <BlockNoteView editor={editor} theme="light" slashMenu={false} onChange={saveDocument}>
           <SuggestionMenuController triggerCharacter="/" getItems={async query => filterSuggestionItems([
             ...getDefaultReactSlashMenuItems(editor),

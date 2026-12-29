@@ -44,28 +44,35 @@ function plainText(value: unknown): string {
     plainText((value as Record<string, unknown>)[key])).join(' ')
 }
 
-export function PagePicker({ pages, select, moving }: {
-  pages: Page[]; select: (page: Page | null) => void; moving: boolean
+export function PagePicker({ pages, select, moving, tabs = [] }: {
+  pages: Page[]; select: (page: Page | null, separate?: boolean) => void; moving: boolean; tabs?: string[]
 }) {
   const [query, setQuery] = useState('')
   const term = query.toLowerCase().trim()
+  const open = new Set(tabs)
   const results = pages.filter(page => pageName(page).toLowerCase().includes(term) ||
     (!moving && plainText(page.content).toLowerCase().includes(term)))
-  return <>
+  if (open.size) results.sort((a, b) => Number(open.has(b.id)) - Number(open.has(a.id)))
+  return <search>
     <label className="search-field"><Search size={18} />
-      <input type="search" aria-label="Search pages" value={query} placeholder={moving ? 'Find a parent page' : 'Search titles and content'}
+      <input type="search" autoFocus aria-label="Search pages" value={query} placeholder={moving ? 'Find a parent page' : 'Search titles and content'}
         onChange={e => setQuery(e.target.value)} onKeyDown={e => {
-          if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229 && results[0]) select(results[0])
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229 && results[0]) {
+            select(results[0], e.ctrlKey || e.metaKey)
+          }
         }} />
     </label>
     <div className="dialog-list">
       {moving && !term && <button className="dialog-row" onClick={() => select(null)}>
         <LockKeyhole size={16} /> Private pages</button>}
-      {!results.length && (!moving || term) && <p>No pages found.</p>}
+      {!results.length && (!moving || term) && <p role="status">No pages found.</p>}
       {results.map(page => <button key={page.id} className="dialog-row"
-        onClick={() => select(page)}><PageLabel page={page} /></button>)}
+        onClick={e => select(page, e.ctrlKey || e.metaKey)}>
+        <PageLabel page={page} />
+        {open.has(page.id) && <small>Open tab</small>}
+      </button>)}
     </div>
-  </>
+  </search>
 }
 
 export function Trash({ pages, restore, remove, busy }: {
