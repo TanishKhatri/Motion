@@ -2,6 +2,8 @@
 
 A personal, browser-based workspace built with React, TypeScript, Express, Drizzle and PostgreSQL.
 
+Current deployment: [https://motion-5x7w.onrender.com/](https://motion-5x7w.onrender.com/)
+
 ## Start locally
 
 Use Node.js 24 or newer with npm. Run commands from the project root.
@@ -16,6 +18,7 @@ Vite forwards relative `/api` requests to Express at `127.0.0.1:3000`. The healt
 ## Try the workspace
 
 - Sign up with an email and an 8–256 character password. The editable **Getting started** page is private to your account.
+- **Library** opens when no page is selected. Use the arrow to the left of a page to show or hide its subpages. Each row shows the top-level location, creation date and last edit. Search by name, filter by favorites or select a column heading to sort. Use **…** on a row to rename, move, duplicate or send a page to Trash.
 - Use **New page**, enter a title and press Enter to write. Type `/` for block commands, including headings, checklists, tables, code and subpages. Select text for formatting or drag a block by its handle.
 - On desktop, click **+** in the top bar to open the **New tab** dialog. Search for a page or create one. Open tabs appear first, including those that don't fit in the bar. **Ctrl-click** or **Cmd-click** a page to open it alongside your current page. Tabs survive a refresh in the same browser tab.
 - On mobile, open the navigation drawer to switch pages, search or create a page. The header shows the current page title.
