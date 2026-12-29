@@ -4,6 +4,7 @@ Motion is a browser-based Notion clone for learning. Keep changes small and trac
 
 ## Working in this repository
 
+- Create a new Git branch before starting each change.
 - Use npm. The frontend and backend have separate manifests and lockfiles. Install dependencies in the package that uses them.
 - For browser work, read `.agents/skills/modern-web-guidance/SKILL.md`. Keep the UI keyboard accessible and handle loading, empty and error states.
 - For Drizzle work, read `backend/.agents/skills/drizzle/SKILL.md` and run Drizzle Kit from `backend/`.
