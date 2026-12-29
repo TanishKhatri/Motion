@@ -2,13 +2,15 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import { BlockNoteSchema, filterSuggestionItems } from '@blocknote/core'
 import { BlockNoteView } from '@blocknote/mantine'
 import {
-  createReactBlockSpec, getDefaultReactSlashMenuItems, SuggestionMenuController, useCreateBlockNote,
+  createReactBlockSpec, getDefaultReactSlashMenuItems, RenderInPortalElement, SuggestionMenuController,
+  UIModeContext, useCreateBlockNote,
 } from '@blocknote/react'
 import { FilePlus2, X } from 'lucide-react'
 import '@blocknote/mantine/style.css'
 import './Editor.css'
 import landscape from './assets/lakeside.webp'
 import { PageLabel } from './Navigation'
+import MobileEditorBar from './MobileEditorBar'
 import { initialBlocks } from './pageBlocks'
 import { trailingParagraph } from './trailingParagraph'
 import type { Changes, Page } from './usePages'
@@ -36,9 +38,11 @@ const schema = BlockNoteSchema.create()
   .except({ blockSpecs: ['audio', 'video', 'image', 'file'] })
   .extend({ blockSpecs: { subpage: subpage() } })
 export type Content = (typeof schema.Block)[]
+export type PageEditor = typeof schema.BlockNoteEditor
 
 type Props = {
   page: Page
+  editorBar: HTMLDivElement | null
   change: (changes: Changes) => void
   chooseIcon: () => void
   subpages: Page[]
@@ -47,7 +51,7 @@ type Props = {
   setTrashed: (id: string, trashed: boolean) => void
 }
 
-export default function Editor({ page, change, chooseIcon, subpages, navigate, addChild, setTrashed }: Props) {
+export default function Editor({ page, editorBar, change, chooseIcon, subpages, navigate, addChild, setTrashed }: Props) {
   const title = useRef<HTMLTextAreaElement>(null)
   const linked = useRef(new Set(subpages.filter(p => !p.trashed).map(p => p.id)))
   const [initialContent] = useState(() => initialBlocks(page.content, subpages))
@@ -73,6 +77,16 @@ export default function Editor({ page, change, chooseIcon, subpages, navigate, a
       if (Array.isArray(block.content) && !block.content.length) editor.updateBlock(block, link)
       else editor.insertBlocks([link], block, 'after')
     })
+  }
+
+  async function commands(query: string) {
+    return filterSuggestionItems([
+      ...getDefaultReactSlashMenuItems(editor),
+      {
+        title: 'Page', aliases: ['subpage'], group: 'Workspace', icon: <FilePlus2 size={18} />,
+        subtext: 'Create a subpage here', onItemClick: insertPage,
+      },
+    ], query)
   }
 
   function saveDocument() {
@@ -139,14 +153,13 @@ export default function Editor({ page, change, chooseIcon, subpages, navigate, a
           }} />
       </div>
       <Subpages value={{ subpages, navigate }}>
-        <BlockNoteView editor={editor} theme="light" slashMenu={false} onChange={saveDocument}>
-          <SuggestionMenuController triggerCharacter="/" getItems={async query => filterSuggestionItems([
-            ...getDefaultReactSlashMenuItems(editor),
-            {
-              title: 'Page', aliases: ['subpage'], group: 'Workspace', icon: <FilePlus2 size={18} />,
-              subtext: 'Create a subpage here', onItemClick: insertPage,
-            },
-          ], query)} />
+        <BlockNoteView editor={editor} theme="light" slashMenu={false} onChange={saveDocument}
+          sideMenu={!editorBar} formattingToolbar={!editorBar}>
+          {editorBar ? <RenderInPortalElement target={editorBar}>
+            <UIModeContext value="mobile">
+              <MobileEditorBar editor={editor} commands={commands} />
+            </UIModeContext>
+          </RenderInPortalElement> : <SuggestionMenuController triggerCharacter="/" getItems={commands} />}
         </BlockNoteView>
       </Subpages>
     </div>

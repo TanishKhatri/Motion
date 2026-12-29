@@ -1,13 +1,22 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { BlockNoteEditor } from '@blocknote/core'
-import { initialBlocks } from '../src/pageBlocks.ts'
+import { initialBlocks, restoreTextCursor } from '../src/pageBlocks.ts'
 import { trailingParagraph } from '../src/trailingParagraph.ts'
 
 const blank = { id: 'end', type: 'paragraph', content: [], props: {}, children: [] }
 const text = { ...blank, id: 'body', content: [{ type: 'text', text: 'Below', styles: {} }] }
 const link = { id: 'link', type: 'subpage', props: { pageId: 'child' }, children: [] }
 const child = { id: 'child', trashed: false }
+
+test('typing after a block edit preserves an adjacent non-text block', () => {
+  const editor = BlockNoteEditor.create({ initialContent: [text, { type: 'divider' }, blank] })
+  editor.setTextCursorPosition(editor.document[1])
+  editor.transact(restoreTextCursor)
+  editor.transact(tr => tr.insertText('Next'))
+  assert.equal(editor.document[1].type, 'divider')
+  assert.equal(editor.document[2].content[0].text, 'Next')
+})
 
 test('existing subpages go before the final blank line and keep their saved positions', () => {
   const [added, end] = initialBlocks([blank], [child])

@@ -43,6 +43,7 @@ export default function Workspace({ user, logout }: { user: User; logout: () => 
     pages, loading, busy, saving, error, saveError, conflict, saveCopy, create, edit, flush, remove, setError,
   } = usePages()
   const [mobile, setMobile] = useState(mobileLayout.matches)
+  const [editorBar, setEditorBar] = useState<HTMLDivElement | null>(null)
   const storageKey = 'motion.tabs.' + user.id
   const [tabs, setTabs] = useState(() => initialTabs(storageKey))
   const [collapsed, setCollapsed] = useState(false)
@@ -193,7 +194,7 @@ export default function Workspace({ user, logout }: { user: User; logout: () => 
       {current ? <section ref={restoreScroll} key={current.id} className="page-scroll" aria-label={pageName(current)}
         onScroll={e => scrollPositions.current.set(current.id, e.currentTarget.scrollTop)}>
         <EditorBoundary>
-          <Editor page={current} change={changes => edit(current.id, changes)} navigate={navigate}
+          <Editor page={current} editorBar={editorBar} change={changes => edit(current.id, changes)} navigate={navigate}
             chooseIcon={() => setModal('Choose an icon')} subpages={subpages}
             addChild={insert => add(current.id, undefined, insert)}
             setTrashed={(id, trashed) => edit(id, { trashed })} />
@@ -203,6 +204,7 @@ export default function Workspace({ user, logout }: { user: User; logout: () => 
         <h1>No pages yet</h1>
         <button disabled={busy} onClick={() => add()}><Plus size={17} /> New page</button>
       </div>}
+      {mobile && current && <div className="mobile-editor-bar" ref={setEditorBar} />}
     </main>
     {modal && <Dialog key={modal} title={modal} close={() => setModal(null)} drawer={modal === 'Sidebar'}>
       {modal === 'Sidebar' && navigation}
